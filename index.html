@@ -682,7 +682,10 @@ async function syncTourismFromSupabase(){
     desc:row.description||existing?.desc||'',
     imgs:displayImages,tag:row.tag??existing?.tag??'',
     wa:row.wa||existing?.wa||(cat==='tenda'||cat==='alat'?WA.sewa:cat==='camp'?WA.camp:WA.wisata),
-    variants
+    variants,
+    pedas:row.pedas??existing?.pedas??false,
+    opsi:parseTourJSON(row.opsi,existing?.opsi||[]),
+    opsiLabel:row.opsiLabel||existing?.opsiLabel||null
    };
    if(existing)DATA[index]=item;else DATA.push(item);
   });
