@@ -643,6 +643,13 @@ function confirmCart(){
  html+='<button class="btn dark" onclick="openCart()">Ubah Keranjang</button>';
  showPopup(html);
 }
+function parseTourJSON(value,fallback=[]){
+ if(Array.isArray(value))return value;
+ if(typeof value==='string'){
+  try{const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:fallback}catch(e){return fallback}
+ }
+ return fallback;
+}
 async function syncTourismFromSupabase(){
  try{
   const rows=await getTourismItems();
@@ -655,16 +662,20 @@ async function syncTourismFromSupabase(){
     if(existing)DATA.splice(index,1);
     return;
    }
-   const images=Array.isArray(row.imgs)&&row.imgs.length?row.imgs:
-    Array.isArray(row.images)&&row.images.length?row.images:(existing?.imgs||[]);
-   if(!existing&&!images.length)return;
+   const cat=row.cat==='aktivitas'?'wisata':row.cat;
+   const fromImgs=parseTourJSON(row.imgs);
+   const fromImages=parseTourJSON(row.images);
+   const images=fromImgs.length?fromImgs:fromImages.length?fromImages:(existing?.imgs||[]);
+   const displayImages=images.length?images:(cat==='wisata'?['wisata1.jpg']:cat==='camp'?['camping1.jpg']:[]);
+   if(!displayImages.length)return;
    const price=Number(String(row.price??existing?.price??0).replace(/[^0-9]/g,''))||0;
-   const variants=Array.isArray(row.variants)&&row.variants.length?row.variants:(existing?.variants||[]);
+   const rowVariants=parseTourJSON(row.variants);
+   const variants=rowVariants.length?rowVariants:(existing?.variants||[]);
    const item={
-    cat:row.cat,name:row.name,id:row.id,price,
+    cat,name:row.name,id:row.id,price,
     desc:row.description||existing?.desc||'',
-    imgs:images,tag:row.tag??existing?.tag??'',
-    wa:row.wa||existing?.wa||(row.cat=='tenda'||row.cat=='alat'?WA.sewa:row.cat=='camp'?WA.camp:WA.wisata),
+    imgs:displayImages,tag:row.tag??existing?.tag??'',
+    wa:row.wa||existing?.wa||(cat==='tenda'||cat==='alat'?WA.sewa:cat==='camp'?WA.camp:WA.wisata),
     variants
    };
    if(existing)DATA[index]=item;else DATA.push(item);
