@@ -408,22 +408,25 @@ const spy=new IntersectionObserver(es=>es.forEach(e=>{
 ['hero','wisata','layanan','galeri','maps','kontak'].forEach(id=>{
  let el=document.getElementById(id);if(el)spy.observe(el);
 });
-document.getElementById('grid-wisata').innerHTML=DATA.filter(x=>x.cat=='wisata').map(x=>{
- let d=INFO_WISATA[x.id];
- return `<article class="wisata-card reveal">
- <div class="wisata-foto">
-  ${x.imgs.map((f,j)=>`<img src="${f}" class="${j==0?'aktif':''}" onclick="openDetail('${x.id}')">`).join('')}
-  <span class="tag">${x.tag}</span>
-  <div class="wisata-dots">${x.imgs.map((f,j)=>`<span class="${j==0?'aktif':''}" onclick="wisataFoto(this,${j})"></span>`).join('')}</div>
-  <div class="wisata-judul"><h3>${x.name}</h3>
-  <p class="harga">${x.variants?'Mulai ':''}${rp(x.price)} <small>/ orang</small></p></div>
- </div>
- <div class="wisata-body"><p>${x.desc}</p>
- <div class="info-chips">${d.info.map(t=>`<span>${t}</span>`).join('')}</div>
- <ul class="poin">${d.poin.map(t=>`<li>${t}</li>`).join('')}</ul>
- <button class="btn dark" onclick="openDetail('${x.id}')">Lihat Detail & Pesan →</button>
- </div></article>`;
-}).join('');
+function renderWisataGrid(){
+ document.getElementById('grid-wisata').innerHTML=DATA.filter(x=>x.cat=='wisata').map(x=>{
+  let d=INFO_WISATA[x.id]||{info:[],poin:[]};
+  return `<article class="wisata-card reveal">
+  <div class="wisata-foto">
+   ${x.imgs.map((f,j)=>`<img src="${f}" class="${j==0?'aktif':''}" onclick="openDetail('${x.id}')">`).join('')}
+   <span class="tag">${x.tag}</span>
+   <div class="wisata-dots">${x.imgs.map((f,j)=>`<span class="${j==0?'aktif':''}" onclick="wisataFoto(this,${j})"></span>`).join('')}</div>
+   <div class="wisata-judul"><h3>${x.name}</h3>
+   <p class="harga">${x.variants?'Mulai ':''}${rp(x.price)} <small>/ orang</small></p></div>
+  </div>
+  <div class="wisata-body"><p>${x.desc}</p>
+  <div class="info-chips">${d.info.map(t=>`<span>${t}</span>`).join('')}</div>
+  <ul class="poin">${d.poin.map(t=>`<li>${t}</li>`).join('')}</ul>
+  <button class="btn dark" onclick="openDetail('${x.id}')">Lihat Detail & Pesan →</button>
+  </div></article>`;
+ }).join('');
+}
+renderWisataGrid();
 function wisataFoto(dot,j){
  let foto=dot.closest('.wisata-foto');
  foto.querySelectorAll('img').forEach((im,k)=>im.classList.toggle('aktif',k==j));
@@ -640,8 +643,41 @@ function confirmCart(){
  html+='<button class="btn dark" onclick="openCart()">Ubah Keranjang</button>';
  showPopup(html);
 }
+async function syncTourismFromSupabase(){
+ try{
+  const rows=await getTourismItems();
+  if(!Array.isArray(rows)||!rows.length)return;
+  rows.forEach(row=>{
+   if(!row||!row.id||!row.cat||!row.name)return;
+   const index=DATA.findIndex(item=>item.id==row.id);
+   const existing=index>=0?DATA[index]:null;
+   if(row.is_active===false){
+    if(existing)DATA.splice(index,1);
+    return;
+   }
+   const images=Array.isArray(row.imgs)&&row.imgs.length?row.imgs:
+    Array.isArray(row.images)&&row.images.length?row.images:(existing?.imgs||[]);
+   if(!existing&&!images.length)return;
+   const price=Number(String(row.price??existing?.price??0).replace(/[^0-9]/g,''))||0;
+   const variants=Array.isArray(row.variants)&&row.variants.length?row.variants:(existing?.variants||[]);
+   const item={
+    cat:row.cat,name:row.name,id:row.id,price,
+    desc:row.description||existing?.desc||'',
+    imgs:images,tag:row.tag??existing?.tag??'',
+    wa:row.wa||existing?.wa||(row.cat=='tenda'||row.cat=='alat'?WA.sewa:row.cat=='camp'?WA.camp:WA.wisata),
+    variants
+   };
+   if(existing)DATA[index]=item;else DATA.push(item);
+  });
+  renderWisataGrid();
+  renderCart();
+ }catch(error){
+  console.warn('Supabase belum tersinkron; katalog lokal tetap digunakan.',error);
+ }
+}
 function wa(num,msg){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank')}
 renderCart();
+syncTourismFromSupabase();
 window.addEventListener('load',()=>{
  try{
   let s=JSON.parse(localStorage.getItem('stateGR')||'null');if(!s)return;
