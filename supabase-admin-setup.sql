@@ -9,7 +9,9 @@ alter table public.tour
   add column if not exists tag text,
   add column if not exists updated_at timestamptz not null default now();
 
--- Akses baca publik diperlukan agar website dapat mengambil katalog.
+-- Hak akses SQL + RLS: publik hanya membaca, akun login mengelola.
+grant select on public.tour to anon, authenticated;
+grant insert, update, delete on public.tour to authenticated;
 alter table public.tour enable row level security;
 drop policy if exists "Public can read tourism catalogue" on public.tour;
 create policy "Public can read tourism catalogue"
