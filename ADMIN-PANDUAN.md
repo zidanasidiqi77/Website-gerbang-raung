@@ -1,23 +1,35 @@
 PANDUAN AKTIVASI DASHBOARD PENGELOLA GERBANG RAUNG
 
-1. Setelah file admin.html masuk ke branch main, Netlify akan menerbitkan halaman:
-   https://gerbangraungg.netlify.app/admin.html
-   (jika domain Netlify yang aktif berbeda, gunakan domain produksi yang sekarang).
+DASHBOARD
+Setelah deploy Netlify selesai, buka:
+https://gerbangraungg.netlify.app/admin.html
+Jika domain produksi berbeda, gunakan domain Netlify yang saat ini dipakai + /admin.html.
 
-2. Di Supabase, buka SQL Editor, tempel seluruh isi supabase-admin-setup.sql, lalu Run.
-   SQL menyiapkan kebijakan baca katalog, akses tulis untuk akun login, dan bucket foto.
+AKTIVASI SUPABASE
+1. Buat akun pengelola: Supabase > Authentication > Users > Add user.
+   Catat UUID user tersebut (kolom ID).
+2. Buka file supabase-admin-setup.sql, salin seluruh SQL ke Supabase > SQL Editor, lalu Run.
+3. Di SQL Editor, jalankan perintah INSERT yang ada di komentar file SQL setelah mengganti UUID_DI_SINI dengan UUID akun pengelola. Contoh:
+   insert into public.tour_admins (user_id) values ('UUID-AKUN-PENGELOLA');
+4. Pastikan akun pengelola sudah terdaftar di public.tour_admins. Hanya user yang terdaftar di tabel ini yang dapat mengubah katalog dan mengunggah foto.
+5. Login di /admin.html menggunakan email dan password akun tadi.
 
-3. Buka Authentication > Users > Add user. Buat email dan password untuk pengelola.
-   Jangan gunakan service_role key di halaman admin. Berikan akun ini hanya kepada pengelola resmi.
+FITUR DASHBOARD
+- Tambah, edit, dan hapus konten.
+- Atur kategori, nama, harga, deskripsi, label, urutan, dan status aktif.
+- Masukkan beberapa URL foto atau unggah foto ke bucket tour-images.
+- Atur paket/varian harga dalam format JSON, misalnya:
+  [["Air Terjun",10000],["Rafting",150000]]
+- Untuk pilihan tambahan per varian:
+  [["Teh",85000,["Panas","Es"]]]
+- Atur nomor WhatsApp tujuan bila berbeda dari nomor default website.
+- Untuk konten kuliner, opsi seperti level pedas dapat dimasukkan pada kolom Opsi.
 
-4. Buka /admin.html, masuk dengan akun tersebut. Pengelola dapat menambah, mengubah,
-   mengaktifkan/menonaktifkan, menghapus konten, dan mengunggah foto.
+KEAMANAN
+- Jangan pernah menaruh service_role key di halaman website.
+- Jangan bagikan akun pengelola ke pihak yang tidak berwenang.
+- Jangan aktifkan pendaftaran publik bila tidak diperlukan.
+- Foto yang diunggah ke dashboard akan disimpan di Supabase Storage bucket tour-images.
 
-5. Kategori yang didukung: wisata, tenda, alat, camp, kuliner, villa.
-   Untuk konten baru, isi ID unik, nama, harga, deskripsi, dan minimal satu foto.
-   Website mengambil data Supabase ketika halaman dimuat ulang.
-
-PENTING KEAMANAN:
-SQL awal memberi izin tulis kepada setiap akun Supabase Auth yang berhasil login.
-Buat hanya satu akun pengelola atau minta pengembang membatasi kebijakan dengan allowlist
-sebelum mengundang banyak pengguna. Jangan membagikan service_role key.
+CATATAN MIGRASI KATALOG
+Website tetap mempertahankan katalog bawaan sebagai fallback. Agar seluruh item lama dapat diedit dari dashboard, data katalog bawaan perlu dimigrasikan ke tabel public.tour. Jangan menghapus katalog bawaan sebelum seluruh data lama sudah muncul dan diverifikasi di dashboard.
