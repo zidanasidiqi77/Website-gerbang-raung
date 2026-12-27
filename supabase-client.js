@@ -4,7 +4,7 @@ const SUPABASE_KEY = "sb_publishable_OwA5wYPHzt8IMbUp_0wJcg_XOxjsI5C";
 
 async function getTourismItems() {
   const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/tourism_items?select=*`,
+    `${SUPABASE_URL}/rest/v1/tour?select=*`,
     {
       headers: {
         apikey: SUPABASE_KEY,
@@ -14,7 +14,8 @@ async function getTourismItems() {
   );
 
   if (!response.ok) {
-    throw new Error("Gagal mengambil data Supabase");
+    const detail = await response.text();
+    throw new Error(`Gagal mengambil data Supabase (${response.status}): ${detail}`);
   }
 
   return await response.json();
