@@ -665,8 +665,14 @@ async function syncTourismFromSupabase(){
    const cat=row.cat==='aktivitas'?'wisata':row.cat;
    const fromImgs=parseTourJSON(row.imgs);
    const fromImages=parseTourJSON(row.images);
-   const images=fromImgs.length?fromImgs:fromImages.length?fromImages:(existing?.imgs||[]);
-   const displayImages=images.length?images:(cat==='wisata'?['wisata1.jpg']:cat==='camp'?['camping1.jpg']:[]);
+   const nameKey=String(row.name).toLowerCase();
+   const fallbackImages=
+    /rafting|air terjun|sungai/.test(nameKey)?['rafting1.jpg','rafting2.jpg','wisata1.jpg']:
+    /camping|camp/.test(nameKey)?['camping1.jpg','camping2.jpg','camping3.jpg','camping4.jpg']:
+    /wisata|alam/.test(nameKey)?['wisata1.jpg','wisata2.jpg','rafting1.jpg']:
+    cat==='camp'?['camping1.jpg','camping2.jpg']:cat==='wisata'?['wisata1.jpg','wisata2.jpg']:[];
+   const images=fromImgs.length?fromImgs:fromImages.length?fromImages:(existing?.imgs?.length?existing.imgs:fallbackImages);
+   const displayImages=images;
    if(!displayImages.length)return;
    const price=Number(String(row.price??existing?.price??0).replace(/[^0-9]/g,''))||0;
    const rowVariants=parseTourJSON(row.variants);
